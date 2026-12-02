@@ -1,0 +1,555 @@
+# **PKI PRACTICAL – SITE SECURITY USING XCA (GUI), OPENSSL AND APACHE HTTPS**
+
+Course: PGCP-ITISS\
+Operating System: CentOS / RHEL\
+Tools: XCA, OpenSSL, Apache HTTP Server\
+Website Domain: www\.cdac.ac.in\
+Certificate Authority: DITISS Root CA → DITISS Sub CA → Website Certificate
+
+OBJECTIVE:
+
+To create a Public Key Infrastructure (PKI) environment using XCA GUI, generate Root CA and Sub CA certificates, issue a website SSL certificate, configure Apache HTTPS, establish domain name resolution and verify secure website communication.
+
+PRACTICAL 1: INSTALLATION OF REQUIRED TOOLS
+
+Aim: To install XCA, OpenSSL and Apache web server on CentOS/RHEL.
+
+Procedure:
+
+Step 1: Open the terminal.
+
+Step 2: Update the package repository:
+
+sudo dnf update -y
+
+Step 3: Install EPEL repository:
+
+sudo dnf install -y epel-release
+
+Step 4: Install OpenSSL, XCA, Apache and SSL module:
+
+sudo dnf install -y openssl xca httpd mod_ssl
+
+Step 5: Verify OpenSSL installation:
+
+openssl version
+
+Step 6: Start Apache service:
+
+sudo systemctl enable --now httpd
+
+Step 7: Check Apache service status:
+
+sudo systemctl status httpd
+
+Step 8: Allow HTTP and HTTPS traffic through the firewall:
+
+sudo firewall-cmd --permanent --add-service=http --add-service=https
+
+Step 9: Reload firewall:
+
+sudo firewall-cmd --reload
+
+Step 10: Create directories for XCA database and exported certificates:
+
+mkdir -p \~/pkilab \~/testxca
+
+Expected Result:
+
+OpenSSL, XCA and Apache should be installed successfully.
+
+Result: Required PKI tools installed and Apache service started successfully.
+
+PRACTICAL 2: XCA DATABASE CREATION
+
+Aim: To create a new XCA database for managing certificates and private keys.
+
+Procedure:
+
+Step 1: Open the terminal.
+
+Step 2: Launch XCA:
+
+xca
+
+Step 3: The XCA graphical interface will open.
+
+Step 4: Click File from the menu bar.
+
+Step 5: Select New Database.
+
+Step 6: Choose the directory:
+
+\~/testxca
+
+Step 7: Enter the database name:
+
+ditiss
+
+Step 8: Leave the database password empty for the lab exercise, if permitted.
+
+Step 9: Click OK.
+
+Step 10: The XCA database will be created and opened.
+
+Step 11: Observe the available tabs:
+
+- Certificates
+- Certificate Signing Requests
+- Private Keys
+- Templates
+- Revocation Lists
+
+Result: XCA database created successfully for managing PKI certificates and keys.
+
+PRACTICAL 3: ROOT CERTIFICATE AUTHORITY CREATION USING XCA
+
+Aim: To generate a Root CA private key and create a self-signed Root CA certificate using XCA.
+
+Part A: Generate Root CA Private Key
+
+Step 1: Open XCA.
+
+Step 2: Select the Private Keys tab.
+
+Step 3: Click New Key.
+
+Step 4: Enter the key name:
+
+root
+
+Step 5: Select the key type:
+
+RSA
+
+Step 6: Set the key size:
+
+4096 bits
+
+Step 7: Click Create.
+
+Step 8: Wait for the key-generation process to complete.
+
+Step 9: Verify that the root private key appears in the Private Keys tab.
+
+Part B: Create Root CA Certificate
+
+Step 10: Navigate to the Certificates tab.
+
+Step 11: Click New Certificate.
+
+Step 12: Select the source:
+
+Self-signed
+
+Step 13: Select the signature algorithm:
+
+SHA-256
+
+Step 14: Select the template:
+
+[default] CA
+
+Step 15: Click Apply extensions.
+
+Step 16: Open the Subject tab.
+
+Step 17: Enter the following details:
+
+Country: IN
+
+Organization: CDAC
+
+Common Name: DITISS Root CA
+
+Step 18: Select the previously generated private key:
+
+root
+
+Step 19: Navigate to the Extensions tab.
+
+Step 20: Set the certificate type:
+
+Certification Authority
+
+Step 21: Set the certificate validity:
+
+10 years
+
+Step 22: Click Apply.
+
+Step 23: Navigate to Key Usage.
+
+Step 24: Enable the following options:
+
+- Certificate Sign
+- CRL Sign
+
+Step 25: Click OK.
+
+Step 26: Verify that DITISS Root CA appears in the Certificates tab.
+
+Expected Result:
+
+A self-signed Root CA certificate named DITISS Root CA should be generated successfully.
+
+Result: Root CA private key and self-signed certificate created successfully using XCA.
+
+PRACTICAL 4: SUBORDINATE CERTIFICATE AUTHORITY CREATION
+
+Aim: To create a Sub CA and sign its certificate using the Root CA.
+
+Part A: Generate Sub CA Private Key
+
+Step 1: Open XCA.
+
+Step 2: Navigate to the Private Keys tab.
+
+Step 3: Click New Key.
+
+Step 4: Enter the key name:
+
+sub
+
+Step 5: Select the key type:
+
+RSA
+
+Step 6: Set the key size:
+
+2048 bits
+
+Step 7: Click Create.
+
+Step 8: Verify that the sub private key appears in the Private Keys tab.
+
+Part B: Create Sub CA Certificate
+
+Step 9: Navigate to the Certificates tab.
+
+Step 10: Click New Certificate.
+
+Step 11: Select the certificate source:
+
+Sign with DITISS Root CA
+
+Step 12: Select the template:
+
+[default] CA
+
+Step 13: Click Apply extensions.
+
+Step 14: Open the Subject tab.
+
+Step 15: Enter the Common Name:
+
+DITISS Sub CA
+
+Step 16: Select the private key:
+
+sub
+
+Step 17: Navigate to the Extensions tab.
+
+Step 18: Set the certificate type:
+
+Certification Authority
+
+Step 19: Set the path length:
+
+0
+
+Step 20: Set the validity:
+
+5 years
+
+Step 21: Click Apply.
+
+Step 22: Navigate to Key Usage.
+
+Step 23: Enable:
+
+- Certificate Sign
+- CRL Sign
+
+Step 24: Click OK.
+
+Step 25: Verify that DITISS Sub CA appears under DITISS Root CA in the certificate hierarchy.
+
+Expected Result:
+
+DITISS Sub CA should be issued and signed by DITISS Root CA.
+
+Result: Sub CA certificate created and signed successfully using the Root CA.
+
+PRACTICAL 5: WEBSITE SERVER CERTIFICATE CREATION
+
+Aim: To generate a website private key and issue an SSL certificate using the Sub CA.
+
+Part A: Generate Server Private Key
+
+Step 1: Open XCA.
+
+Step 2: Navigate to the Private Keys tab.
+
+Step 3: Click New Key.
+
+Step 4: Enter the key name:
+
+server
+
+Step 5: Select the key type:
+
+RSA
+
+Step 6: Set the key size:
+
+2048 bits
+
+Step 7: Click Create.
+
+Step 8: Verify that the server private key appears in the Private Keys tab.
+
+Part B: Create Website Certificate
+
+Step 9: Navigate to the Certificates tab.
+
+Step 10: Click New Certificate.
+
+Step 11: Select the certificate source:
+
+Sign with DITISS Sub CA
+
+Step 12: Select the template:
+
+[default] TLS_server
+
+Step 13: Click Apply extensions before entering the remaining certificate details.
+
+Step 14: Open the Subject tab.
+
+Step 15: Enter the Common Name:
+
+www\.cdac.ac.in
+
+Step 16: Select the private key:
+
+server
+
+Step 17: Navigate to the Extensions tab.
+
+Step 18: Set the certificate type:
+
+End Entity
+
+Step 19: Set the validity:
+
+1 year
+
+Step 20: Click Apply.
+
+Step 21: Locate Subject Alternative Name (SAN).
+
+Step 22: Add the following DNS entries:
+
+DNS:www\.cdac.ac.in
+
+DNS:cdac.ac.in
+
+Step 23: Navigate to Key Usage.
+
+Step 24: Enable the following:
+
+- Digital Signature
+- Key Encipherment
+- TLS Web Server Authentication
+
+Step 25: Click OK.
+
+Step 26: Verify that www\.cdac.ac.in appears under DITISS Sub CA.
+
+Expected Result:
+
+Website certificate should be issued by DITISS Sub CA and contain both domain names in its SAN extension.
+
+Result: Website SSL certificate generated successfully using XCA.
+
+PRACTICAL 6: EXPORT CERTIFICATES AND PRIVATE KEY
+
+Aim: To export Root CA, Sub CA, website certificate and server private key from XCA.
+
+Procedure:
+
+Step 1: Open XCA.
+
+Step 2: Navigate to the Certificates tab.
+
+Step 3: Select DITISS Root CA.
+
+Step 4: Click Export.
+
+Step 5: Select the PEM certificate format.
+
+Step 6: Save the certificate as:
+
+\~/pkilab/root.crt
+
+Step 7: Select DITISS Sub CA.
+
+Step 8: Export it in PEM format as:
+
+\~/pkilab/sub.crt
+
+Step 9: Select the website certificate:
+
+www\.cdac.ac.in
+
+Step 10: Export it in PEM format as:
+
+\~/pkilab/server.crt
+
+Step 11: Export the website certificate together with its issuing Sub CA as a PEM chain, if the XCA version provides that option.
+
+Step 12: Save it as:
+
+\~/pkilab/fullchain.crt
+
+Step 13: Navigate to the Private Keys tab.
+
+Step 14: Select the server private key.
+
+Step 15: Click Export.
+
+Step 16: Select PEM private key format.
+
+Step 17: Save it as:
+
+\~/pkilab/server.key
+
+Step 18: If prompted for a password, export without a password only for this controlled lab exercise.
+
+Step 19: Verify the exported files:
+
+ls -l \~/pkilab
+
+Expected Result:
+
+The following files should be available:
+
+root.crt
+
+sub.crt
+
+server.crt
+
+fullchain.crt
+
+server.key
+
+Result: All required certificates and private key exported successfully from XCA.
+
+PRACTICAL 7: CERTIFICATE CHAIN VERIFICATION USING OPENSSL
+
+Aim: To verify the certificate hierarchy and validate website certificate details using OpenSSL.
+
+Procedure:
+
+Step 1: Navigate to the exported certificate directory:
+
+cd \~/pkilab
+
+Step 2: Verify the website certificate using the Root CA and Sub CA:
+
+openssl verify -CAfile root.crt -untrusted sub.crt server.crt
+
+Step 3: Observe the verification output.
+
+Expected output:
+
+server.crt: OK
+
+Step 4: Verify the Subject Alternative Name:
+
+openssl x509 -in server.crt -noout -ext subjectAltName
+
+Step 5: Verify the website certificate basic constraints:
+
+openssl x509 -in server.crt -noout -ext basicConstraints
+
+Expected output:
+
+CA:FALSE
+
+Step 6: Verify Root CA basic constraints:
+
+openssl x509 -in root.crt -noout -ext basicConstraints
+
+Expected output:
+
+CA:TRUE
+
+Step 7: Verify the website certificate issuer and subject:
+
+openssl x509 -in server.crt -noout -subject -issuer
+
+Expected Result:
+
+The website certificate should be issued by DITISS Sub CA, and the certificate chain should verify successfully.
+
+Result: Certificate chain and certificate extensions verified successfully using OpenSSL.
+
+PRACTICAL 8: APACHE HTTPS CONFIGURATION
+
+Aim: To configure Apache web server with an SSL certificate and enable secure HTTPS communication.
+
+Part A: Copy Certificates and Private Key
+
+Step 1: Open the terminal.
+
+Step 2: Navigate to the exported certificate directory:
+
+cd \~/pkilab
+
+Step 3: Create the Apache SSL directory:
+
+sudo mkdir -p /etc/ssl/ditiss
+
+Step 4: Copy the full certificate chain:
+
+sudo cp fullchain.crt /etc/ssl/ditiss/
+
+Step 5: Copy the server private key:
+
+sudo cp server.key /etc/ssl/ditiss/
+
+Step 6: Set private key permissions:
+
+sudo chmod 600 /etc/ssl/ditiss/server.key
+
+Step 7: Restore SELinux contexts:
+
+sudo restorecon -Rv /etc/ssl/ditiss
+
+Part B: Create Website Homepage
+
+Step 8: Create the website directory:
+
+sudo mkdir -p /var/www/cdac
+
+Step 9: Create the homepage:
+
+echo "
+
+" | sudo tee /var/www/cdac/index.html
+
+Step 10: Restore SELinux context:
+
+sudo restorecon -Rv /var/www/cdac
+
+Part C: Configure Apache VirtualHost
+
+Step 11: Create an Apache configuration file:
+
+sudo nano /etc/httpd/conf.d/cdac.conf
+
+Step 12: Enter the following configuration
