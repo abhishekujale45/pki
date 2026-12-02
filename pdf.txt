@@ -1,0 +1,258 @@
+# **PKI Practical: Digital Signature of PDF Using XCA and Adobe Acrobat**
+
+**Platform:** Windows (GUI Only)\
+**Tools:** XCA and Adobe Acrobat\
+**Working Folder:** `C:\ditiss`
+
+**Aim:** To create Root CA, Sub CA and User Certificate using XCA, digitally sign a PDF using Adobe Acrobat and verify the signature.
+
+**Certificate Hierarchy:**
+
+DITISS Root CA → DITISS Sub CA → shubham
+
+### **Practical 1: Create XCA Database**
+
+**Procedure:**
+
+1. Create a folder named `ditiss` in the C: drive.
+2. Open XCA.
+3. Click File → New Database.
+4. Select `C:\ditiss`.
+5. Enter database name: `ditiss`.
+6. Click Save.
+7. Leave the password empty and click OK.
+
+**Result:** XCA database created successfully.
+
+### **Practical 2: Create Root Certificate Authority**
+
+**Aim:** To create a self-signed Root CA certificate.
+
+**Part A: Generate Private Key**
+
+1. Open the Private Keys tab.
+2. Click New Key.
+3. Enter Name: `root`.
+4. Select Type: RSA.
+5. Set Size: 4096 bits.
+6. Click Create.
+
+**Part B: Generate Root Certificate**
+
+7. Open the Certificates tab.
+8. Click New Certificate.
+9. Select Self-signed certificate.
+10. Select SHA-256 and template `[default] CA`.
+11. Click Apply extensions.
+12. Enter Subject details:
+    - Country: IN
+    - Organisation: CDAC
+    - Common Name: DITISS Root CA
+    - Private Key: root
+13. Set Type: Certification Authority.
+14. Set validity: 10 years.
+15. Enable Certificate Sign and CRL Sign.
+16. Click OK.
+
+**Result:** DITISS Root CA certificate created successfully.
+
+### **Practical 3: Create Subordinate CA**
+
+**Aim:** To create a Sub CA signed by the Root CA.
+
+**Part A: Generate Private Key**
+
+1. Open Private Keys → New Key.
+2. Enter Name: `sub`.
+3. Select RSA.
+4. Set Size: 2048 bits.
+5. Click Create.
+
+**Part B: Generate Sub CA Certificate**
+
+6. Open Certificates → New Certificate.
+7. Select DITISS Root CA as the signing certificate.
+8. Select SHA-256 and `[default] CA` template.
+9. Click Apply extensions.
+10. Enter Subject:
+    - Country: IN
+    - Organisation: CDAC
+    - Common Name: DITISS Sub CA
+    - Private Key: sub
+11. Set Type: Certification Authority.
+12. Set Path Length: 0.
+13. Set validity: 5 years.
+14. Enable Certificate Sign and CRL Sign.
+15. Click OK.
+
+**Result:** DITISS Sub CA created and signed by Root CA.
+
+### **Practical 4: Create User Digital Certificate**
+
+**Aim:** To generate a digital certificate for signing PDF documents.
+
+**Part A: Generate Private Key**
+
+1. Open Private Keys → New Key.
+2. Enter Name: `shubham`.
+3. Select RSA.
+4. Set Size: 2048 bits.
+5. Click Create.
+
+**Part B: Generate User Certificate**
+
+6. Open Certificates → New Certificate.
+7. Select DITISS Sub CA as the signing certificate.
+8. Select SHA-256 and `[default] TLS_client` template.
+9. Click Apply extensions.
+10. Enter Subject:
+    - Country: IN
+    - Organisation: CDAC
+    - Common Name: shubham
+    - Email: shubham\@cdac.in
+    - Private Key: shubham
+11. Set Type: End Entity.
+12. Set validity: 1 year.
+13. Add SAN: `email:shubham@cdac.in`.
+14. Enable Digital Signature and Non Repudiation.
+15. Enable E-mail Protection and Document Signing, if available.
+16. Disable TLS Web Server Authentication.
+17. Click OK.
+
+**Result:** User certificate generated successfully.
+
+### **Practical 5: Export Certificates and Private Key**
+
+**Aim:** To export the user certificate and Root CA certificate.
+
+**Part A: Export User Certificate**
+
+1. Open Certificates tab.
+2. Select `shubham`.
+3. Click Export.
+4. Select PKCS #12 with Certificate chain.
+5. Save as `C:\ditiss\shubham.pfx`.
+6. Set a password and remember it.
+7. Click OK.
+
+**Part B: Export Root CA**
+
+8. Select DITISS Root CA.
+9. Click Export.
+10. Select PEM (.crt).
+11. Save as `C:\ditiss\rootca.crt`.
+12. Click OK.
+
+**Result:** Both PFX and CRT files exported successfully.
+
+### **Practical 6: Trust Root CA in Adobe Acrobat**
+
+**Aim:** To add the Root CA certificate to Adobe Acrobat's trusted certificates.
+
+**Procedure:**
+
+1. Open Adobe Acrobat.
+2. Press `Ctrl + K` to open Preferences.
+3. Select Signatures.
+4. Click More under Identities & Trusted Certificates.
+5. Select Trusted Certificates.
+6. Click Import → Browse.
+7. Select `C:\ditiss\rootca.crt`.
+8. Select DITISS Root CA from Contacts.
+9. Open the Trust tab.
+10. Enable Use this certificate as a trusted root.
+11. Click OK → Import → OK.
+
+**Result:** Root CA successfully added to Adobe Acrobat's trusted certificates.
+
+### **Practical 7: Import User Digital ID**
+
+**Aim:** To import the user PFX file into Adobe Acrobat.
+
+**Procedure:**
+
+1. Open Adobe Acrobat Preferences (`Ctrl + K`).
+2. Select Signatures → More.
+3. Select Digital IDs.
+4. Click Add ID (+).
+5. Select My existing digital ID from: A file.
+6. Click Next → Browse.
+7. Select `C:\ditiss\shubham.pfx`.
+8. Enter the PFX password.
+9. Click Next → Done.
+10. Verify that shubham appears in the Digital IDs list.
+
+**Result:** User digital ID imported successfully.
+
+### **Practical 8: Digitally Sign a PDF**
+
+**Aim:** To digitally sign a PDF using the user certificate.
+
+**Procedure:**
+
+1. Open the PDF in Adobe Acrobat.
+2. Search for `Certificate` in Find text or tools.
+3. Select Use a certificate.
+4. Click Digitally sign.
+5. Click OK if prompted.
+6. Drag a rectangle where the signature should appear.
+7. Select the `shubham` digital ID.
+8. Click Continue.
+9. Review the signature preview.
+10. Click Sign.
+11. Save the file as `document_signed.pdf`.
+12. Enter the password if prompted.
+
+**Result:** PDF digitally signed successfully.
+
+### **Practical 9: Verify Digital Signature**
+
+**Aim:** To verify the digital signature and certificate chain.
+
+**Procedure:**
+
+1. Open `document_signed.pdf`.
+2. Check the signature status at the top.
+3. Confirm that all signatures are valid.
+4. Click the digital signature.
+5. Select Signature Properties.
+6. Click Show Signer's Certificate.
+7. Verify the certificate hierarchy:
+
+&#x20;  DITISS Root CA → DITISS Sub CA → shubham
+
+8. Verify the signer name and email address.
+9. Confirm that the document has not been modified after signing.
+
+**Result:** Digital signature verified successfully.
+
+### **Practical 10: PDF Tampering Test**
+
+**Aim:** To check how modifying a signed PDF affects its digital signature.
+
+**Procedure:**
+
+1. Open `document_signed.pdf`.
+2. Add some text or insert a new page.
+3. Save the modified PDF separately.
+4. Close and reopen the modified PDF.
+5. Click the digital signature.
+6. Open Signature Properties.
+7. Check the signature validation status.
+8. Observe the document modification warning.
+
+**Expected Result:** Adobe Acrobat should identify changes made after signing. The original signed content should no longer be considered unchanged.
+
+**Result:** PDF tampering test performed successfully.
+
+## **Final Practical Result**
+
+Successfully created a Root CA, Sub CA and user certificate using XCA, exported the certificates, imported them into Adobe Acrobat, digitally signed a PDF and verified its digital signature.
+
+## **Files Generated**
+
+| File                  | Purpose                          |
+| --------------------- | -------------------------------- |
+| `shubham.pfx`         | User certificate and private key |
+| `rootca.crt`          | Root CA certificate              |
+| `document_signed.pdf` | Digitally signed PDF             |
