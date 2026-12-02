@@ -1,0 +1,231 @@
+# **PKI PRACTICAL 2 – OPENSSL, CERTIFICATE AUTHORITY, DNS AND APACHE HTTPS**
+
+Course: PGCP-ITISS\
+Operating System: CentOS / RHEL\
+Tools: OpenSSL, BIND DNS, Apache HTTP Server\
+Domain Name: www\.boomshakalaka.in\
+Server IP Address: 192.168.142.142
+
+OBJECTIVE:
+
+To configure a Public Key Infrastructure (PKI) environment using OpenSSL, create Root CA and Sub CA certificates, issue a website SSL certificate, configure DNS using BIND, and enable HTTPS using Apache.
+
+PRACTICAL 1: SYSTEM PREPARATION AND VERIFICATION
+
+Aim: To verify the Linux server environment before configuring PKI.
+
+Procedure:
+
+Step 1: Open the terminal.
+
+Step 2: Check the operating system version using:
+
+cat /etc/redhat-release
+
+Step 3: Check SELinux status:
+
+getenforce
+
+Step 4: Check the currently logged-in user:
+
+whoami
+
+Step 5: Verify sudo permissions:
+
+sudo -v
+
+Step 6: Check the server IP address:
+
+ip -4 addr show
+
+Step 7: Verify the system date and time:
+
+date
+
+Step 8: Confirm that the server IP address is 192.168.142.142.
+
+Expected Result: The operating system, user permissions, SELinux status, IP address and system time should be displayed correctly.
+
+Result: Server environment verified successfully.
+
+PRACTICAL 2: CREATE PKI DIRECTORY STRUCTURE
+
+Aim: To create the required directory structure for Root CA, Sub CA and website certificates.
+
+Procedure:
+
+Step 1: Open the terminal.
+
+Step 2: Create the required directories:
+
+mkdir -p \~/pKI//
+
+Step 3: Understand the directory structure:
+
+rootca: Stores Root CA files.
+
+subca: Stores Sub CA files.
+
+web: Stores website certificate files.
+
+certs: Stores generated certificates.
+
+csr: Stores Certificate Signing Requests.
+
+private: Stores private keys.
+
+Step 4: Set permissions on private key directories:
+
+chmod 700 \~/pKI//private
+
+Step 5: Verify the directory structure:
+
+ls -R \~/pKI
+
+Expected Result:
+
+The following directories should be created:
+
+\~/pKI/rootca/certs
+
+\~/pKI/rootca/csr
+
+\~/pKI/rootca/private
+
+\~/pKI/subca/certs
+
+\~/pKI/subca/csr
+
+\~/pKI/subca/private
+
+\~/pKI/web/certs
+
+\~/pKI/web/csr
+
+\~/pKI/web/private
+
+Result: PKI directory structure created successfully.
+
+PRACTICAL 3: ROOT CERTIFICATE AUTHORITY CREATION
+
+Aim: To generate a Root CA private key and create a self-signed Root CA certificate using OpenSSL.
+
+Procedure:
+
+Step 1: Navigate to the Root CA directory:
+
+cd \~/pKI/rootca
+
+Step 2: Generate the Root CA private key:
+
+openssl genrsa -out private/rootCA11.key 2048
+
+Step 3: Verify the generated private key:
+
+ls -l private/
+
+Step 4: Generate a self-signed Root CA certificate:
+
+openssl req -x509 -new -nodes -key private/rootCA11.key -sha256 -days 3650 -out certs/rootCA11.crt -subj "/C=IN/ST=MH/L=Pune/O=CDAC/OU=ACTS/CN=rootCA11" -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" -addext "subjectKeyIdentifier=hash"
+
+Step 5: Understand the command parameters:
+
+-x509: Generates a self-signed certificate.
+
+-new: Creates a new certificate request.
+
+-nodes: Does not encrypt the private key with a password.
+
+-key: Specifies the private key.
+
+-sha256: Uses SHA-256.
+
+-days 3650: Certificate validity of 10 years.
+
+-out: Specifies the output certificate file.
+
+-subj: Specifies certificate identity information.
+
+Step 6: Verify the generated certificate:
+
+openssl x509 -in certs/rootCA11.crt -noout -subject -issuer -dates
+
+Step 7: Observe the certificate details.
+
+Expected Result:
+
+Subject: CN=rootCA11
+
+Issuer: CN=rootCA11
+
+The Subject and Issuer should be identical because this is a self-signed Root CA certificate.
+
+Result: Root CA private key and self-signed certificate generated successfully.
+
+PRACTICAL 4: SUBORDINATE CERTIFICATE AUTHORITY CREATION
+
+Aim: To create a Sub CA and sign its certificate using the Root CA.
+
+Procedure:
+
+Step 1: Navigate to the Sub CA directory:
+
+cd \~/pKI/subca
+
+Step 2: Generate the Sub CA private key:
+
+openssl genrsa -out private/subCA11.key 2048
+
+Step 3: Generate a Certificate Signing Request (CSR):
+
+openssl req -new -key private/subCA11.key -out csr/subCA11.csr -subj "/C=IN/ST=MH/L=Pune/O=CDAC/OU=ACTS/CN=subCA11"
+
+Step 4: Understand CSR:
+
+CSR stands for Certificate Signing Request.
+
+It contains the public key and identity information of the certificate requester.
+
+Step 5: Create the Sub CA extension configuration file:
+
+cat > subca_ext.cnf  server_ext.cnf  certs/fullchain.crt
+
+Step 3: Understand the certificate chain:
+
+Root CA signs Sub CA.
+
+Sub CA signs Website Certificate.
+
+Website Certificate is presented by the Apache server.
+
+Step 4: Verify the website certificate using the Root CA and Sub CA:
+
+openssl verify -CAfile ../rootca/certs/rootCA11.crt -untrusted ../subca/certs/subCA11.crt -purpose sslserver -verify_hostname www\.boomshakalaka.in certs/boomshakalaka.crt
+
+Step 5: Check the certificate details:
+
+openssl x509 -in certs/boomshakalaka.crt -noout -subject -issuer -dates -ext subjectAltName
+
+Expected Result:
+
+certs/boomshakalaka.crt: OK
+
+The certificate chain should be:
+
+rootCA11 → subCA11 → www\.boomshakalaka.in
+
+Result: Complete certificate chain created and verified successfully.
+
+PRACTICAL 7: DNS SERVER CONFIGURATION USING BIND
+
+Aim: To configure a DNS server using BIND and resolve the website domain name to its IP address.
+
+Procedure:
+
+Step 1: Install BIND DNS server and utilities:
+
+sudo dnf install -y bind bind-utils
+
+Step 2: Create a DNS forward lookup zone file:
+
+sudo tee /var/named/db.boomshakalaka.in > /dev/null&#x20;
