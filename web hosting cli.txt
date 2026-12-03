@@ -1,0 +1,60 @@
+vim /etc/bind/named.conf.options
+
+forwarders {192.168.xx.xx};
+
+
+sudo vim /etc/bind/named.conf.local
+
+zone "domain.com" {
+        type master;
+        file "/etc/bind/db.domain.com.local";
+};
+
+
+cd /etc/bind
+
+sudo cp db.local db.domain.com.local
+
+
+sudo vim db.domain.com.local
+
+;
+; BIND data file for local loopback interface
+;
+$TTL    604800
+@       IN      SOA     domain.com. root.domain.com. (
+                              2         ; Serial
+                         604800         ; Refresh
+                          86400         ; Retry
+                        2419200         ; Expire
+                         604800 )       ; Negative Cache TTL
+;
+@       IN      NS      ns.domain.com.
+@       IN      A       192.168.37.129
+ns       IN      A       192.168.37.129
+
+
+sudo systemctl restart bind9.service
+
+WinSCP:
+copy 
+RootCA.crt
+SubCA.crt
+domain.com.crt
+chain.crt
+fullchain.ct
+domain.com.key
+
+In certmgr.msc= insert all certs
+
+
+a2enmod ssl
+
+sudo a2ensite domain-ssl.conf
+
+
+added to etc-host file as :
+192.168.37.129 domain.com
+
+browser
+verify

@@ -1,0 +1,110 @@
+openssl version
+
+sudo apt install -y openssl apache2 bind9 dnsutils openssh-server openssh-client
+
+mkdir -p ~/prac/rootca/{certs,csr,private} ~/prac/subca/{certs,csr,private} ~/prac/web/{certs,csr,private}
+
+chmod 700 ~/prac/*/private
+
+openssl genrsa -traditional -out ~/prac/rootca/private/RootCA.key 2048
+
+ls ~/prac/rootca/private/
+
+openssl req -new -key ~/prac/rootca/private/RootCA.key -out ~/prac/rootca/csr/RootCA.csr -subj "/C=IN/ST=MH/L=PUNE/O=CDAC/OU=ACTS/CN=RootCA/emailAddress=tp.cdac.in"
+
+
+cd ~/prac/rootca/
+
+vim rootca_ext.cnf
+
+basicConstraints = critical, CA:TRUE
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = none
+keyUsage = keyCertSign, cRLSign
+nsCertType = sslCA, emailCA, objCA
+nsComment = "xca certificate"
+
+
+openssl x509 -req -in csr/RootCA.csr -signkey private/RootCA.key -out certs/RootCA.crt -days 3653 -sha256 -extfile rootca_ext.cnf
+
+openssl x509 -in certs/RootCA.crt -noout -subject -issuer -dates
+
+
+cd ~/prac/subca/
+
+openssl genrsa -traditional -out private/SubCA.key 2048
+
+              
+openssl req -new -key ~/prac/subca/private/SubCA.key -out ~/prac/subca/csr/SubCA.csr -subj "/C=IN/ST=MH/L=PUNE/O=CDAC/OU=ACTS/CN=SubCA/emailAddress=tp.cdac.in"
+
+   
+vim subca_ext.cnf
+
+basicConstraints = critical, CA:TRUE
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid
+keyUsage = keyCertSign, cRLSign
+nsCertType = sslCA, emailCA, objCA
+nsComment = "xca certificate"
+
+
+openssl x509 -req -in csr/SubCA.csr -CA ../rootca/certs/RootCA.crt -CAkey ../rootca/private/RootCA.key -CAcreateserial -out certs/SubCA.crt -days 1826 -sha256 -extfile subca_ext.cnf
+
+openssl verify -CAfile ../rootca/certs/RootCA.crt certs/SubCA.crt
+
+
+     
+
+cd ~/prac/web/  
+
+openssl genrsa -traditional -out private/domain.com.key 2048
+
+
+openssl req -new -key private/domain.com.key -out csr/domain.com.csr -subj "/C=IN/ST=MH/L=PUNE/O=CDAC/OU=ACTS/CN=domain.com/emailAddress=tp.cdac.in"
+
+
+vim server_ext.cnf
+
+basicConstraints = critical, CA:FALSE
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid
+keyUsage = critical, digitalSignature, nonRepudiation, keyEncipherment, keyAgreement
+extendedKeyUsage = serverAuth, clientAuth, codeSigning, emailProtection, timeStamping, 1.3.6.1.5.5.7.3.21, 1.2.840.113583.1.1.5
+subjectAltName = @alt_names
+nsCertType = server
+nsComment = "xca certificate"
+
+[alt_names]
+DNS.1 = domain.com
+DNS.2 = www.domain.com
+
+
+openssl x509 -req -in csr/domain.com.csr -CA ../subca/certs/SubCA.crt -CAkey ../subca/private/SubCA.key -CAcreateserial -out certs/domain.com.crt -days 365 -sha256 -extfile server_ext.cnf 
+
+
+cat certs/domain.com.crt ../subca/certs/SubCA.crt > certs/chain.crt
+
+
+
+cat certs/domain.com.crt ../subca/certs/SubCA.crt ../rootca/certs/RootCA.crt > certs/fullchain.crt
+
+
+grep -c BEGIN certs/chain.crt certs/fullchain.crt
+
+
+
+sudo vim /etc/apache2/sites-available/domain-ssl.conf
+
+<VirtualHost *:443>
+    ServerName domain.com
+    ServerAlias www.domain.com
+    DocumentRoot /var/www/html/
+    SSLEngine on
+    SSLCertificateFile    /home/pki/prac/web/certs/fullchain.crt
+    SSLCertificateKeyFile /home/pki/prac/web/private/domain.com.key
+</VirtualHost>
+
+
+
+
+ 
